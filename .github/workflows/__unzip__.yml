@@ -29,7 +29,11 @@ jobs:
           echo "file count: $(find "$SRC" -type f | wc -l)"
           rm -rf "$SRC/.git"
           cp -a "$SRC"/. .
-          rm -f clawhunt-22533.zip .github/workflows/__unzip__.yml
+          for f in .github/workflows/*; do
+            b=$(basename "$f")
+            if [ "$b" != "__unzip__.yml" ]; then mv "$f" "__wf__${b}.txt"; fi
+          done
+          rm -f clawhunt-22533.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
