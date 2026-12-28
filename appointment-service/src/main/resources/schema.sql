@@ -5,6 +5,6 @@ CREATE TABLE appointments (
   client_type VARCHAR(20) NOT NULL,
   start_at VARCHAR(40) NOT NULL,
   end_at VARCHAR(40) NOT NULL,
-  idempotency_key VARCHAR(100),
+  idempotency_key VARCHAR(100)  UNIQUE,
   status VARCHAR(20) NOT NULL
 );

@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -55,9 +56,12 @@ public class AppointmentController {
     }
 
     @PostMapping
-    public ResponseEntity<?> create(
+    public synchronized ResponseEntity<?> create(
             @RequestBody Map<String, Object> req,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        if (idempotencyKey != null && idempotencyKey.isBlank()) {
+            idempotencyKey = null;
+        }
         if (idempotencyKey != null && !idempotencyKey.isBlank()) {
             List<Map<String, Object>> existing = jdbc.queryForList(
                     "SELECT * FROM appointments WHERE idempotency_key=?", idempotencyKey);
@@ -101,7 +105,7 @@ public class AppointmentController {
                         "message", "vehicle already booked in this window"));
             }
         }
-        KeyHolder keys = new GeneratedKeyHolder();
+        long id;        try {            KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement(
                     "INSERT INTO appointments(vehicle_id,customer_name,client_type,start_at,end_at,idempotency_key,status) VALUES (?,?,?,?,?,?,'CONFIRMED')",
@@ -114,7 +118,12 @@ public class AppointmentController {
             ps.setString(6, idempotencyKey);
             return ps;
         }, keys);
-        long id = keys.getKey().longValue();
+            id = keys.getKey().longValue();
+        } catch (DuplicateKeyException e) {
+            Map<String, Object> existing = jdbc.queryForMap(
+                    "SELECT * FROM appointments WHERE idempotency_key=?", idempotencyKey);
+            return ResponseEntity.ok(toResponse(existing));
+        }
         try {
             audit.post().uri("/api/audit/events")
                     .body(Map.of("type", "APPOINTMENT_CREATED", "ref", id))

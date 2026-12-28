@@ -16,7 +16,11 @@ Complete changed files in this tree (same paths as workspace):
    booking of the vehicle (adjacent windows still allowed).
 4. **No idempotency** — offline mobile retries created duplicates.
    Fix: look up `Idempotency-Key` first; a retry returns the original
-   appointment with 200 and creates nothing.
+   appointment with 200 and creates nothing. Concurrency: `create` is
+   `synchronized` (single instance serializes creates), a blank key is
+   normalized to `null`, `idempotency_key` has a `UNIQUE` constraint, and
+   on `DuplicateKeyException` the existing appointment is re-queried by key
+   and returned with 200 and the same id.
 5. **Rollback returned 200** — return updated the vehicle before validating,
    then masked the failure as 200 `ROLLED_BACK` with polluted mileage.
    Fix: validate mileage/fuel before any mutation; invalid returns are 422

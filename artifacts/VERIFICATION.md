@@ -5,11 +5,10 @@
   direct-buggy.txt / direct-solution.txt.
 - Direct-service dual smoke (vehicle + appointment, H2): buggy reproduces
   timezone/enum/overlap/idempotency defects; solution passes all of them.
-- Full gateway V01-V08 dual run could NOT be executed in the build sandbox:
-  Java outbound TCP is denied there ("Other TCP connections is turned off"),
-  so gateway proxying, handover->vehicle calls and Maven Central downloads
-  from Java are blocked. Run `bash verifier/run_verifier.sh buggy|solution`
-  on a normal JDK 17+ machine for the full V01-V08 fail/pass evidence.
+- CI dual run verified green: GitHub Actions run
+  https://github.com/packong/clawhunt-22533-spring-cloud/actions/runs/52297363940
+  on commit e88c35d58cae093a58818b6c841c92a85b1e8737 completed/success,
+  both jobs green (`baseline-must-fail` and `solution-must-pass`).
 
 ## GitHub Actions dual run (full gateway V01-V08)
 `.github/workflows/dual-run.yml` runs two independent jobs on

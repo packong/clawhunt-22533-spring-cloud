@@ -19,7 +19,7 @@
 | audit-service | 18084 | 审计事件记录 |
 
 构建 `mvn -DskipTests package`，按上表顺序 `java -jar <module>/target/<module>-1.0.0.jar`
-启动，全部请求经网关 `http://localhost:18080`。种子车辆：1（TEST-001，里程 12000，
+启动。注意：`java -jar` 在前台运行会阻塞当前终端，五进程需在五个终端中分别前台启动，或在同一终端以 `> /tmp/<module>.log 2>&1 &` 后台启动。全部请求经网关 `http://localhost:18080`。种子车辆：1（TEST-001，里程 12000，
 油量 80.0）、2（TEST-002，里程 8500，油量 65.0），状态 AVAILABLE。
 
 ## 验收判据（与 verifier V01–V08 一一对应）
@@ -59,3 +59,10 @@ curl -s http://localhost:18080/api/vehicles
 
 保留模块结构、端口、路由、种子数据与 `CONTRACT.md` 接口；不引入外部服务/数据库；
 行为断言判分，实现方式不同的正确修复同样通过。
+
+## 并发范围
+
+并发判分范围为单实例部署：预约创建串行化（`synchronized`）并配合
+`idempotency_key` 的 `UNIQUE` 约束，插入冲突时按幂等键回查并返回原预约
+（200、同 id）；空白幂等键规范化为 `null`。多实例（多副本）并发不在判分
+范围内。

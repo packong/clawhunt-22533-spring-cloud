@@ -61,6 +61,15 @@ class TestDriveVerifier(unittest.TestCase):
         status, body = book(1, "2026-02-01T10:30:00+08:00", "2026-02-01T11:30:00+08:00")
         self.assertEqual(status, 409, body)
         self.assertEqual(body["code"], "TIME_CONFLICT")
+        status, body = book(1, "2026-02-01T11:00:00+08:00", "2026-02-01T12:00:00+08:00")
+        self.assertEqual(status, 201, body)
+        self.assertEqual(body["status"], "CONFIRMED")
+        status, body = book(1, "2026-02-01T13:00:00+08:00", "2026-02-01T13:00:00+08:00")
+        self.assertEqual(status, 422, body)
+        self.assertEqual(body["code"], "INVALID_WINDOW")
+        status, body = book(1, "2026-02-01T14:00:00+08:00", "2026-02-01T13:00:00+08:00")
+        self.assertEqual(status, 422, body)
+        self.assertEqual(body["code"], "INVALID_WINDOW")
 
     def test_v04_timezone_overlap_rejected(self):
         status, body = book(1, "2026-02-02T10:00:00+08:00", "2026-02-02T11:00:00+08:00")
@@ -103,6 +112,12 @@ class TestDriveVerifier(unittest.TestCase):
                             {"Authorization": "Bearer mobile-token",
                              "X-Client-Type": "DESKTOP"})
         self.assertEqual(status, 401, body)
+        status, body = call("GET", "/api/vehicles", {"Authorization": DESKTOP["Authorization"]})
+        self.assertEqual(status, 401, body)
+        self.assertEqual(body["code"], "UNAUTHORIZED")
+        status, body = call("GET", "/api/vehicles", {"Authorization": MOBILE["Authorization"]})
+        self.assertEqual(status, 401, body)
+        self.assertEqual(body["code"], "UNAUTHORIZED")
         status, body = call("GET", "/api/vehicles", DESKTOP)
         self.assertEqual(status, 200, body)
 
@@ -120,6 +135,16 @@ class TestDriveVerifier(unittest.TestCase):
         status, vehicle = call("GET", "/api/vehicles/1", DESKTOP)
         self.assertEqual(status, 200)
         self.assertEqual(vehicle["mileage"], 12000)
+        self.assertEqual(vehicle["status"], "IN_USE")
+        # Negative sample: fuel above 100 -> 422, vehicle unchanged.
+        status, body = call("POST", "/api/handovers/return", DESKTOP, {
+            "appointmentId": appt["id"], "mileage": 12000, "fuel": 101})
+        self.assertEqual(status, 422, body)
+        self.assertEqual(body["code"], "INVALID_READING")
+        status, vehicle = call("GET", "/api/vehicles/1", DESKTOP)
+        self.assertEqual(status, 200)
+        self.assertEqual(vehicle["mileage"], 12000)
+        self.assertEqual(vehicle["fuel"], 80.0)
         self.assertEqual(vehicle["status"], "IN_USE")
         # Valid return: readback reflects new mileage/fuel.
         status, body = call("POST", "/api/handovers/return", DESKTOP, {

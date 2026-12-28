@@ -23,9 +23,9 @@ public class GatewayConfig {
             String clientType = exchange.getRequest().getHeaders().getFirst("X-Client-Type");
             boolean valid = false;
             if ("Bearer desktop-token".equals(auth)) {
-                valid = clientType == null || "DESKTOP".equalsIgnoreCase(clientType);
+                valid = "DESKTOP".equalsIgnoreCase(clientType);
             } else if ("Bearer mobile-token".equals(auth)) {
-                valid = clientType == null || "MOBILE".equalsIgnoreCase(clientType);
+                valid = "MOBILE".equalsIgnoreCase(clientType);
             }
             if (!valid) {
                 exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
