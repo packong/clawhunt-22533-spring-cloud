@@ -105,7 +105,7 @@ public class AppointmentController {
                         "message", "vehicle already booked in this window"));
             }
         }
-        long id;        try {            KeyHolder keys = new GeneratedKeyHolder();
+        final String idem = idempotencyKey; long id;        try {            KeyHolder keys = new GeneratedKeyHolder();
         jdbc.update(con -> {
             var ps = con.prepareStatement(
                     "INSERT INTO appointments(vehicle_id,customer_name,client_type,start_at,end_at,idempotency_key,status) VALUES (?,?,?,?,?,?,'CONFIRMED')",
@@ -115,7 +115,7 @@ public class AppointmentController {
             ps.setString(3, clientType.name());
             ps.setString(4, start.toString());
             ps.setString(5, end.toString());
-            ps.setString(6, idempotencyKey);
+            ps.setString(6, idem);
             return ps;
         }, keys);
             id = keys.getKey().longValue();
