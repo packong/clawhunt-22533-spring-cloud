@@ -1,0 +1,17 @@
+mode=buggy direct-service smoke (gateway/handover inter-service calls blocked by sandbox Java TCP deny)
+openjdk version "21.0.13.1" 2026-11-17 LTS
+compile_exit_code=0
+GET vehicles:
+[{"id":1,"plate":"TEST-001","model":"Sedan A","mileage":12000,"fuel":80.0,"status":"AVAILABLE"},{"id":2,"plate":"TEST-002","model":"SUV B","mileage":8500,"fuel":65.0,"status":"AVAILABLE"}]
+book desktop 10-11+08:
+{"id":1,"vehicleId":1,"customerName":"Alice","clientType":"DESKTOP","start":"2026-02-01T10:00","end":"2026-02-01T11:00","status":"CONFIRMED"} [201]
+overlap 10:30-11:30+08 (expect solution 409):
+{"id":2,"vehicleId":1,"customerName":"Bob","clientType":"DESKTOP","start":"2026-02-01T10:30","end":"2026-02-01T11:30","status":"CONFIRMED"} [201]
+enum lowercase mobile vehicle2:
+{"id":3,"vehicleId":2,"customerName":"Carol","clientType":"mobile","start":"2026-02-03T10:00","end":"2026-02-03T11:00","status":"CONFIRMED"} [201]
+enum TABLET (expect solution 422):
+{"id":4,"vehicleId":2,"customerName":"Dan","clientType":"TABLET","start":"2026-02-04T10:00","end":"2026-02-04T11:00","status":"CONFIRMED"} [201]
+idempotent first:
+{"id":5,"vehicleId":2,"customerName":"Eve","clientType":"MOBILE","start":"2026-02-05T10:00","end":"2026-02-05T11:00","status":"CONFIRMED"} [201]
+idempotent retry (expect solution same id 200):
+{"message":"vehicle already booked at this time","code":"TIME_CONFLICT"} [409]
