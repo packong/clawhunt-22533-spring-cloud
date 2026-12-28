@@ -122,7 +122,7 @@ public class AppointmentController {
         } catch (DuplicateKeyException e) {
             Map<String, Object> existing = jdbc.queryForMap(
                     "SELECT * FROM appointments WHERE idempotency_key=?", idempotencyKey);
-            return ResponseEntity.ok(toResponse(existing));
+            return ResponseEntity.ok(view(existing));
         }
         try {
             audit.post().uri("/api/audit/events")
